@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     if (!text) return res.status(400).json({ error: 'Teks / transkrip videonya kosong' });
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return res.status(500).json({ error: 'API key belum kepasang di Vercel' });
-    const prompt = `Kamu adalah AI Clipper untuk TikTok / Reels. Dari transkrip video ini, carikan 5 momen paling menarik. Durasi total video: ${duration || 'tidak diketahui'} detik. Transkrip: ${text} Balas HANYA dalam format JSON seperti ini, tanpa teks lain: [{"start": 0, "end": 30, "title": "Judul Klip 1", "caption": "Caption TikTok-nya"}, {"start": 30, "end": 60, "title": "Judul Klip 2", "caption": "Caption TikTok-nya"}]`;
+    const prompt = `Kamu adalah AI Clipper untuk video REACTION. Durasi total video ${duration} detik. Dari transkrip ini, pilih 5 momen REACTION paling lucu dan paling viral. Jangan dibagi rata. Cari momen dimana yang reaction: ketawa ngakak, kaget teriak, melongo, kesal, atau tidak percaya. Jangan pilih bagian yang datar / diam. Masing-masing klip 3-5 menit (180-300 detik). Balas hanya JSON array, contoh: [{"judul":"...", "mulai":120, "sampai":400, "alasan":"...", "caption":"..."}]. Transkrip: ${text}`;
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
