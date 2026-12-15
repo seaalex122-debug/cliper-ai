@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -49,7 +48,7 @@ label{display:block;text-align:left;margin-top:10px}
 <div id="hasilAI"></div>
 <video id="vid" controls></video>
 <p id="info"></p>
-<a id="dl" download="clipai-video.mp4"><button id="dlBtn" style="display:none;">⬇️ DOWNLOAD HASIL CLIP</button></a>
+<a id="dl" download="clipai-video.webm"><button id="dlBtn" style="display:none;">⬇️ DOWNLOAD HASIL CLIP</button></a>
 </div>
 <script>
 let fileURL="";
@@ -77,19 +76,29 @@ document.getElementById('btnTranskrip').onclick=async()=>{
   };
 };
 function proses(){
-  let s=document.getElementById('start').value;
-  let en=document.getElementById('end').value;
-  let q=document.getElementById('quality').value;
-  let v=document.getElementById('vid');
-  let link=document.getElementById('link').value;
-  if(link && !fileURL){ document.getElementById('info').innerText="Link terdeteksi: "+link+" | Kualitas: "+q; return; }
+  let s = Number(document.getElementById('start').value || 0);
+  let en = Number(document.getElementById('end').value || 0);
+  let v = document.getElementById('vid');
   if(!fileURL){ document.getElementById('info').innerText="Upload dulu videonya ya!"; return; }
-  v.currentTime=s||0;
+  if(!en || en<=s){ document.getElementById('info').innerText="Isi Mulai & Sampai dulu!"; return; }
+  v.currentTime = s;
   v.play();
-  document.getElementById('info').innerText="Lagi nge-clip... Kualitas: "+q+" | Dari detik "+s+" sampai "+en;
-  document.getElementById('dl').href=fileURL;
-  document.getElementById('dlBtn').style.display="block";
-  setTimeout(()=>{ v.pause(); }, (en-s)*1000);
+  document.getElementById('info').innerText="Lagi motong beneran dari detik "+s+" sampai "+en+"... tunggu sampai selesai, jangan di-pause!";
+  let stream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+  let rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+  let chunks = [];
+  rec.ondataavailable = e => { if(e.data.size>0) chunks.push(e.data); };
+  rec.onstop = () => {
+    let blob = new Blob(chunks, { type: 'video/webm' });
+    let url = URL.createObjectURL(blob);
+    let a = document.getElementById('dl');
+    a.href = url;
+    a.download = "clipai-" + s + "-" + en + ".webm";
+    document.getElementById('dlBtn').style.display = "block";
+    document.getElementById('info').innerText = "BERHASIL DIPOTONG! Tinggal pencet DOWNLOAD HASIL CLIP di bawah.";
+  };
+  rec.start();
+  setTimeout(()=>{ v.pause(); rec.stop(); }, (en-s)*1000);
 }
 async function cariMomenAI(){
   let text=document.getElementById('transkrip').value;
