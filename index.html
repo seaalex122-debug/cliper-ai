@@ -7,10 +7,13 @@
 <style>
 body{font-family:sans-serif;background:#0f0f0f;color:white;text-align:center;padding:20px}
 .box{background:#1e1e1e;padding:20px;border-radius:15px;max-width:500px;margin:auto}
-input,select,button{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;font-size:16px}
+input,select,button,textarea{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;font-size:16px}
 button{background:#00d26a;color:white;font-weight:bold}
+button.ai{background:#7c3aed}
 video{width:100%;border-radius:10px;margin-top:10px;background:black}
 label{display:block;text-align:left;margin-top:10px}
+.clipCard{background:#2a2a2a;padding:12px;border-radius:10px;margin-top:10px;text-align:left}
+.clipCard button{width:auto;padding:8px 12px;margin-top:5px}
 </style>
 </head>
 <body>
@@ -37,38 +40,70 @@ label{display:block;text-align:left;margin-top:10px}
 <label>4. Potong Video (detik)</label>
 <input type="number" id="start" placeholder="Mulai dari detik, contoh: 5">
 <input type="number" id="end" placeholder="Sampai detik, contoh: 15">
+<button onclick="proses()">✂️ AUTO CLIP</button>
 
-<button onclick="proses()">AUTO CLIP ✂️</button>
+<hr>
+
+<h3>🤖 Cari Momen Terbaik Pakai AI</h3>
+<p style="font-size:13px">Tempel transkrip / cerita isi videonya, AI bakal cariin 5 momen terbaik + caption-nya</p>
+<textarea id="transkrip" rows="4" placeholder="Contoh: Di video ini saya masak nasi goreng, awalnya gosong, terus..."></textarea>
+<input type="number" id="durasi" placeholder="Durasi total video (detik), contoh: 300">
+<button class="ai" onclick="cariMomenAI()">✨ CARI MOMEN PAKAI AI</button>
+
+<div id="hasilAI"></div>
 
 <video id="vid" controls></video>
 <p id="info"></p>
-<a id="dl" download="clipai-video.mp4"><button id="dlBtn" style="display:none">DOWNLOAD VIDEO ⬇️</button></a>
+<a id="dl" download="clipai-video.mp4"><button id="dlBtn" style="display:none">⬇️ DOWNLOAD VIDEO ✅</button></a>
 </div>
 
 <script>
 let fileURL="";
 document.getElementById('file').addEventListener('change',function(e){
-  fileURL=URL.createObjectURL(e.target.files[0]);
-  document.getElementById('vid').src=fileURL;
-  document.getElementById('info').innerText="Video berhasil dimuat, siap di-clip!";
+fileURL=URL.createObjectURL(e.target.files[0]);
+document.getElementById('vid').src=fileURL;
+document.getElementById('info').innerText="Video berhasil dimuat, siap di-clip!";
 });
 function proses(){
-  let s=document.getElementById('start').value;
-  let en=document.getElementById('end').value;
-  let q=document.getElementById('quality').value;
-  let v=document.getElementById('vid');
-  let link=document.getElementById('link').value;
-  if(link && !fileURL){
-    document.getElementById('info').innerText="Link terdeteksi: "+link+" | Kualitas: "+q+" | Untuk download langsung, pakai Upload Video ya, karena link dari sosmed diblokir.";
-    return;
-  }
-  if(!fileURL){ document.getElementById('info').innerText="Upload dulu videonya ya!"; return; }
-  v.currentTime=s||0;
-  v.play();
-  document.getElementById('info').innerText="Lagi nge-clip... Kualitas: "+q+" | Dari detik "+s+" sampai "+en;
-  document.getElementById('dl').href=fileURL;
-  document.getElementById('dlBtn').style.display="block";
-  setTimeout(()=>{ v.pause(); }, (en-s)*1000);
+let s=document.getElementById('start').value;
+let en=document.getElementById('end').value;
+let q=document.getElementById('quality').value;
+let v=document.getElementById('vid');
+let link=document.getElementById('link').value;
+if(link && !fileURL){
+document.getElementById('info').innerText="Link terdeteksi: "+link+" | Kualitas: "+q+" | Untuk download langsung, pakai upload video ya.";
+return;
+}
+if(!fileURL){ document.getElementById('info').innerText="Upload dulu videonya ya!"; return; }
+v.currentTime=s||0;
+v.play();
+document.getElementById('info').innerText="Lagi nge-clip... Kualitas: "+q+" | Dari detik "+s+" sampai "+en;
+document.getElementById('dl').href=fileURL;
+document.getElementById('dlBtn').style.display="block";
+setTimeout(()=>{ v.pause(); }, (en-s)*1000);
+}
+async function cariMomenAI(){
+let text=document.getElementById('transkrip').value;
+let duration=document.getElementById('durasi').value;
+let box=document.getElementById('hasilAI');
+if(!text){ box.innerHTML="Isi dulu transkrip / cerita videonya ya!"; return; }
+box.innerHTML="⏳ AI lagi mikir, cari momen terbaik...";
+try{
+let res=await fetch('/api/clip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text,duration:duration})});
+let data=await res.json();
+if(!data.clips){ box.innerHTML="Gagal: "+(data.error||"AI tidak balas"); return; }
+let html="<h3>🎯 Hasil dari AI:</h3>";
+data.clips.forEach((c,i)=>{
+html+=`<div class="clipCard"><b>${i+1}. ${c.title}</b><br>Detik ${c.start} - ${c.end}<br>Caption: ${c.caption}<br><button onclick="pakaiKlip(${c.start},${c.end})">Pakai Klip Ini ✂️</button></div>`;
+});
+box.innerHTML=html;
+}catch(e){ box.innerHTML="Error: "+e; }
+}
+function pakaiKlip(s,e){
+document.getElementById('start').value=s;
+document.getElementById('end').value=e;
+proses();
+window.scrollTo(0,0);
 }
 </script>
 </body>
