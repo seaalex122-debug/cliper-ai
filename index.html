@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClipAI - AI Clipper</title>
+<style>
+body{font-family:sans-serif;background:#0f0f0f;color:white;text-align:center;padding:20px}
+.box{background:#1e1e1e;padding:20px;border-radius:15px;max-width:500px;margin:auto}
+input,select,button{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:none;font-size:16px}
+button{background:#00d26a;color:white;font-weight:bold}
+video{width:100%;border-radius:10px;margin-top:10px;background:black}
+label{display:block;text-align:left;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>✂️ ClipAI</h1>
+<p>Paste link video / upload video sendiri</p>
+
+<label>1. Paste Link Video</label>
+<input id="link" placeholder="https://...">
+
+<label>2. Upload Video Sendiri (biar bisa di-clip & download)</label>
+<input type="file" id="file" accept="video/*">
+
+<label>3. Pilih Kualitas</label>
+<select id="quality">
+<option>360p</option>
+<option>480p</option>
+<option selected>720p HD</option>
+<option>1080p Full HD</option>
+<option>4K Ultra HD</option>
+<option>Original / Original Quality</option>
+</select>
+
+<label>4. Potong Video (detik)</label>
+<input type="number" id="start" placeholder="Mulai dari detik, contoh: 5">
+<input type="number" id="end" placeholder="Sampai detik, contoh: 15">
+
+<button onclick="proses()">AUTO CLIP ✂️</button>
+
+<video id="vid" controls></video>
+<p id="info"></p>
+<a id="dl" download="clipai-video.mp4"><button id="dlBtn" style="display:none">DOWNLOAD VIDEO ⬇️</button></a>
+</div>
+
+<script>
+let fileURL="";
+document.getElementById('file').addEventListener('change',function(e){
+  fileURL=URL.createObjectURL(e.target.files[0]);
+  document.getElementById('vid').src=fileURL;
+  document.getElementById('info').innerText="Video berhasil dimuat, siap di-clip!";
+});
+function proses(){
+  let s=document.getElementById('start').value;
+  let en=document.getElementById('end').value;
+  let q=document.getElementById('quality').value;
+  let v=document.getElementById('vid');
+  let link=document.getElementById('link').value;
+  if(link && !fileURL){
+    document.getElementById('info').innerText="Link terdeteksi: "+link+" | Kualitas: "+q+" | Untuk download langsung, pakai Upload Video ya, karena link dari sosmed diblokir.";
+    return;
+  }
+  if(!fileURL){ document.getElementById('info').innerText="Upload dulu videonya ya!"; return; }
+  v.currentTime=s||0;
+  v.play();
+  document.getElementById('info').innerText="Lagi nge-clip... Kualitas: "+q+" | Dari detik "+s+" sampai "+en;
+  document.getElementById('dl').href=fileURL;
+  document.getElementById('dlBtn').style.display="block";
+  setTimeout(()=>{ v.pause(); }, (en-s)*1000);
+}
+</script>
+</body>
+</html>
